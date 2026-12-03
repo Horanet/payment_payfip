@@ -91,7 +91,9 @@ class PayFIPTransaction(models.Model):
             rec._payfip_evaluate_data(data)
 
     @api.model
-    def _payfip_form_get_tx_from_data(self, idop):
+    def _payfip_form_get_tx_from_data(self, data):
+        # form_feedback passes a dict; keep accepting a bare idop for backwards compatibility.
+        idop = data.get('idop') if isinstance(data, dict) else data
         if not idop:
             error_msg = _('PayFIP: received data with missing idop!')
             _logger.error(error_msg)
@@ -106,8 +108,10 @@ class PayFIPTransaction(models.Model):
             raise ValidationError(error_msg)
         return transaction_ids[0]
 
-    def _payfip_form_validate(self, idop):
+    def _payfip_form_validate(self, data):
         self.ensure_one()
+        # form_feedback passes a dict; keep accepting a bare idop for backwards compatibility.
+        idop = data.get('idop') if isinstance(data, dict) else data
 
         # If the transaction is already done, we don't try to validate again.
         if self.state in ['done']:
@@ -118,9 +122,9 @@ class PayFIPTransaction(models.Model):
             _logger.error(error_msg)
             raise ValidationError(error_msg)
 
-        data = self.acquirer_id.payfip_get_result_from_web_service(idop)
+        payfip_data = self.acquirer_id.payfip_get_result_from_web_service(idop)
 
-        self._payfip_evaluate_data(data)
+        return self._payfip_evaluate_data(payfip_data)
 
     def _payfip_evaluate_data(self, data=False):
         if not data:
@@ -235,7 +239,9 @@ class PayFIPTransaction(models.Model):
         )
 
         for tx in transactions:
-            self.env['payment.transaction'].form_feedback(tx.payfip_operation_identifier, 'payfip')
+            self.env['payment.transaction'].form_feedback(
+                {'idop': tx.payfip_operation_identifier}, 'payfip'
+            )
 
         if send_summary:
             mail_template = self.env.ref('payment_payfip.mail_template_draft_payments_recovered')

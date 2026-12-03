@@ -44,7 +44,7 @@ class PayFIPController(http.Controller):
             raise ValidationError("No idOp found for transaction on PayFIP")
 
         idop = post.get('idop', False)
-        result = request.env['payment.transaction'].form_feedback(idop, 'payfip')
+        result = request.env['payment.transaction'].form_feedback({'idop': idop}, 'payfip')
 
         return _('Accepted payment, order has been updated.') if result \
             else _('Payment failure, order has been cancelled.')
@@ -57,7 +57,7 @@ class PayFIPController(http.Controller):
             raise ValidationError("No idOp found for transaction on PayFIP")
 
         idop = post.get('idop', False)
-        request.env['payment.transaction'].form_feedback(idop, 'payfip')
+        request.env['payment.transaction'].form_feedback({'idop': idop}, 'payfip')
 
         tx = request.env['payment.transaction']._payfip_form_get_tx_from_data(idop)
         url = tx.payfip_return_url if tx and tx.payfip_return_url else '/shop/cart'
